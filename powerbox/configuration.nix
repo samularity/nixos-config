@@ -12,28 +12,34 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Don't request DHCP from the kernel at early boot; we manage networking
-  boot.kernelParams = [ "ip=192.168.178.5::192.168.178.1:255.255.255.0::eno1:off" ];
-# Ensure initrd runs a DHCP client so the machine is reachable early for
-# unlocking and initrd SSH, even though stage-2 uses static networking.
-#boot.initrd.network.udhcpc.enable = true;
-# Keep the initrd-configured network until stage-2 takes over to avoid
-# losing connectivity before unlocking is complete.
-#boot.initrd.network.flushBeforeStage2 = false;
+  # Keep only the last 10 generations in the boot menu (/boot is 500M)
+  boot.loader.systemd-boot.configurationLimit = 10;
 
+  # Remote LUKS unlock via SSH in the (systemd-based) initrd.
+  # Unlock with:  ssh -p 2222 root@192.168.178.5   -> enter passphrase
   boot.initrd = {
-    availableKernelModules = [ "e1000e" ];
-    systemd.users.root.shell = "/bin/cryptsetup-askpass";
+    availableKernelModules = [ "e1000e" ]; # NIC driver must be in the initrd
     network = {
-      enable = true;
-      udhcpc.enable = true;
-      flushBeforeStage2 = false;
+      enable = true; # runs systemd-networkd inside the initrd
+      flushBeforeStage2 = false; # keep the address when stage 2 takes over
       ssh = {
         enable = true;
-        port = 2222;
+        port = 2222; # separate port, the initrd has its own host key
         hostKeys = [ "/etc/secrets/initrd/ssh_host_ed25519_key" ];
-        authorizedKeys = config.users.users.root.openssh.authorizedKeys.keys;
+        # Force every login to answer the pending password prompts and then
+        # continue booting (replacement for the old cryptsetup-askpass shell).
+        authorizedKeys = map (k: ''command="systemctl default" ${k}'')
+          config.users.users.root.openssh.authorizedKeys.keys;
       };
+    };
+    # Static IP for the initrd, same as stage 2 (replaces the old `ip=` kernel
+    # parameter). NixOS auto-generates a "40-eno1" from networking.interfaces,
+    # but without the gateway; networkd uses the first match, so "10-" wins.
+    systemd.network.networks."10-eno1" = {
+      matchConfig.Name = "eno1";
+      address = [ "192.168.178.5/24" ];
+      routes = [ { Gateway = "192.168.178.1"; } ];
+      networkConfig.DHCP = "no";
     };
   };
 
@@ -84,7 +90,12 @@ networking.nameservers = [ "192.168.178.1" "8.8.8.8" ];
 #nixpkgs.config.nssmdns.enable = true;
 
 
-networking.firewall.allowedTCPPorts = [ 8080 ];
+nix.gc = {
+  automatic = true;
+  dates = "weekly";
+  options = "--delete-older-than 30d";
+};
+nix.settings.auto-optimise-store = true;
 
 services.adguardhome = {
   enable = true;

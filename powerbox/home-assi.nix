@@ -29,6 +29,7 @@ in {
         volumes = [ "${ha_confdir}:/config" ];
         environment.TZ = "Europe/Berlin";
         image = "ghcr.io/home-assistant/home-assistant:latest";
+        labels."io.containers.autoupdate" = "registry"; # picked up by podman-auto-update.timer
         extraOptions = [ 
         "--network=host" 
         "--device=/dev/ttyUSB0:/dev/ttyUSB0"
@@ -39,6 +40,7 @@ in {
         volumes = [ "${esp_confdir}:/config" ];
         environment.TZ = "Europe/Berlin";
         image = "ghcr.io/esphome/esphome:beta";
+        labels."io.containers.autoupdate" = "registry"; # picked up by podman-auto-update.timer
         extraOptions = [ 
         "--network=host" 
         "--privileged"
