@@ -120,16 +120,24 @@ services.adguardhome = {
     dns = {
       bind_hosts = [ "192.168.178.5" ];
       upstream_dns = [
-        # Example config with quad9
-       #"9.9.9.9#dns.quad9.net"
-        #"149.112.112.112#dns.quad9.net"
-        #"149.112.112.112"
-        #"9.9.9.9"
-       #"1.1.1.1"
-        "192.168.178.1" # to resolve .lan domains, configured in openwrt to use 9.9.9.9
-        "1.1.1.1"
-        "8.8.8.8"
+        # Local names (and search-domain lookups like "x.com.fritz.box")
+        # go to the Fritzbox, everything else encrypted to public resolvers.
+        "[/fritz.box/lan/]192.168.178.1"
+        "https://dns.quad9.net/dns-query"
+        "https://cloudflare-dns.com/dns-query"
       ];
+      # Plain-IP resolvers used to look up the DoH hostnames above
+      bootstrap_dns = [ "9.9.9.9" "1.1.1.1" ];
+      # Used if all upstreams fail
+      fallback_dns = [ "9.9.9.9" "1.1.1.1" ];
+      # Reverse lookups for LAN IPs -> device names in the query log
+      use_private_ptr_resolvers = true;
+      local_ptr_upstreams = [ "192.168.178.1" ];
+      # Default is 20 qps per /24, i.e. shared by the whole LAN -> random
+      # failures once every device uses AdGuard. Only reachable from LAN anyway.
+      ratelimit = 0;
+      # Answer expired cache entries immediately, refresh in the background
+      cache_optimistic = true;
     };
     filtering = {
       protection_enabled = true;
