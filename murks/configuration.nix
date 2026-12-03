@@ -65,6 +65,15 @@ security.pam.services.sddm.kwallet.enable = true;
   # Scanner: Brother MFC-L2710DN (USB) via SANE + brscan4
   hardware.sane.enable = true;
   hardware.sane.brscan4.enable = true;
+  # Workaround: nixpkgs' brscan4 lacks passthru.saneBackendNames (required by
+  # the sane module since 26.11). Remove once fixed upstream.
+  nixpkgs.overlays = [
+    (final: prev: {
+      brscan4 = prev.brscan4.overrideAttrs (old: {
+        passthru = (old.passthru or { }) // { saneBackendNames = [ "brother4" ]; };
+      });
+    })
+  ];
 
   #enable bluetooth
   hardware.bluetooth.enable = true;
