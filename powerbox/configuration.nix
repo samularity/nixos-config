@@ -97,6 +97,18 @@ nix.gc = {
 };
 nix.settings.auto-optimise-store = true;
 
+# Daily: rebuild from whatever is pushed to GitHub (incl. its flake.lock).
+# Update flow: bump inputs + test on murks -> push -> powerbox follows overnight.
+system.autoUpgrade = {
+  enable = true;
+  flake = "github:samularity/nixos-config#powerbox";
+  dates = "04:40";
+  randomizedDelaySec = "30min";
+  # Never reboot automatically: the disks need a manual LUKS unlock via SSH.
+  # Kernel/initrd updates take effect on the next manual reboot.
+  allowReboot = false;
+};
+
 services.adguardhome = {
   enable = true;
   mutableSettings = true;
