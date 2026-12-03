@@ -62,6 +62,10 @@ security.pam.services.sddm.kwallet.enable = true;
   # Enable CUPS to print documents.
   services.printing.enable = true;
 
+  # Scanner: Brother MFC-L2710DN (USB) via SANE + brscan4
+  hardware.sane.enable = true;
+  hardware.sane.brscan4.enable = true;
+
   #enable bluetooth
   hardware.bluetooth.enable = true;
 
@@ -122,7 +126,7 @@ hardware.acpilight.enable = true;
   users.users.sam = {
     isNormalUser = true;
     description = "sam";
-    extraGroups = [ "networkmanager" "wheel" "dialout" "video"];
+    extraGroups = [ "networkmanager" "wheel" "dialout" "video" "scanner" "lp" ];
 
 
     packages = with pkgs; let 
@@ -161,13 +165,6 @@ hardware.acpilight.enable = true;
           sha256 = "sha256-22CeRp/pz0UicMgocfmkd4Tko9Avc96JR9jJ/+KO5Uw=";
         }
 
-
-        {
-          name = "mistral-code";
-          publisher = "mistralai";
-          version = "1.14.4";
-          sha256 = "sha256-3jrBTiso1BZ4VbyaJWfGNv4Eaqr2xCX/hZrJFqq3j8o=";
-        }
 
         {
           name = "code-spell-checker-german";
